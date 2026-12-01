@@ -40,7 +40,7 @@
 </style>
 </head><body><div class="wrap">
 <h1>Latin L1 + L2 Vocab: highlighted words</h1>
-<p class="lead">Every word highlighted on your L1 + L2 vocab sheets. Type your answer and press Enter to check, then Enter again for the next word. Get one wrong and it comes back later in the round, so you finish only when you’ve got every word right. Macrons are optional. If a word has more than one meaning, any one of them counts.</p>
+<p class="lead">Every word highlighted on your L1 + L2 vocab sheets. Type your answer and press Enter to check, then Enter again for the next word. Each word comes up once. At the end you see the ones you got wrong and can do just those as a new round. Macrons are optional. If a word has more than one meaning, any one of them counts.</p>
 <div class="label">Direction</div>
 <div class="modes" role="group" aria-label="Quiz direction" id="dirs">
   <button type="button" data-mode="le" aria-pressed="true">Latin → English</button>
@@ -73,8 +73,8 @@
   <div class="ui" id="finalNote"></div>
   <ul class="missed" id="missedList"></ul>
   <div class="btns" style="justify-content:center">
-    <button class="primary" id="again">Go again</button>
-    <button id="againMissed">Just the ones I missed</button>
+    <button id="againMissed">Practise the ones I got wrong</button>
+    <button class="primary" id="again">Start again with all the words</button>
   </div>
 </div>
 </div>
@@ -177,7 +177,7 @@ function next(){
 function progress(){
   $('bar').style.width=((total-queue.length)/total*100)+'%';
   $('left').textContent=`${queue.length} to go`;
-  $('score').textContent=`Right first time: ${firstTry}`;
+  $('score').textContent=`Right: ${firstTry} · Wrong: ${missed.size}`;
 }
 function enMatch(w,ans){
   const g=enNorm(ans);if(!g)return false;
@@ -200,24 +200,24 @@ function check(gaveUp){
     $('feedback').innerHTML=`<span style="color:var(--ok)">✓ Right.</span> ${full()}`;
   }else{
     cur.tries++;missed.add(cur.w);queue.shift();
-    queue.splice(Math.min(3,queue.length),0,cur);
     $('feedback').innerHTML=`<span style="color:var(--bad)">${gaveUp?'The answer is':'✗ Not quite. The answer is'}</span> ${full()}`;
     $('override').hidden=gaveUp||!a.value.trim();
   }
   state='shown';$('go').textContent='Next →';$('reveal').hidden=true;progress();$('go').focus();
 }
-function override(){ // undo the miss: take the re-queued copy back out and count it right
-  const i=queue.indexOf(cur);if(i>=0)queue.splice(i,1);
-  cur.tries--;if(cur.tries===0){firstTry++;missed.delete(cur.w);}
+function override(){ // undo the miss and count it right
+  cur.tries=0;firstTry++;missed.delete(cur.w);
   $('answer').className='ok';$('override').hidden=true;
   $('feedback').innerHTML=`<span style="color:var(--ok)">✓ Counted as right.</span> ${full()}`;progress();$('go').focus();
 }
 function finish(){
   $('quiz').hidden=true;$('done').hidden=false;$('bar').style.width='100%';$('left').textContent='Done';
   $('final').textContent=`${firstTry} / ${total}`;
-  $('finalNote').textContent=missed.size?'right first time. These needed another go:':'right first time. Perfect!';
+  $('finalNote').textContent=missed.size?`right. You got ${missed.size} wrong:`:'right. Perfect!';
   $('missedList').innerHTML=[...missed].map(w=>`<li><b>${w.la}</b> = ${w.en.join(', ')}</li>`).join('');
-  $('againMissed').hidden=!missed.size;$('again').focus();
+  $('againMissed').hidden=!missed.size;
+  $('againMissed').className=missed.size?'primary':'';$('again').className=missed.size?'':'primary';
+  (missed.size?$('againMissed'):$('again')).focus();
 }
 $('groups').innerHTML=GROUPS.map(g=>`<button type="button" data-group="${g}" aria-pressed="${g===group}">${g} <small>${g==='All'?WORDS.length:WORDS.filter(w=>w.g===g).length}</small></button>`).join('');
 $('go').onclick=()=>state==='ask'?check(false):next();
