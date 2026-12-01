@@ -40,7 +40,7 @@
 </style>
 </head><body><div class="wrap">
 <h1>Latin L1 + L2 Vocab: highlighted words</h1>
-<p class="lead">Every word highlighted on your L1 + L2 vocab sheets. Type your answer and press Enter to check, then Enter again for the next word. Each word comes up once. At the end you see the ones you got wrong and can do just those as a new round. Macrons are optional. If a word has more than one meaning, any one of them counts.</p>
+<p class="lead">Every word highlighted on your L1 + L2 vocab sheets. Type your answer and press Enter to check, then Enter again for the next word. Each word comes up once. At the end you see the ones you got wrong and can do just those as a new round. For verbs in English → Latin, give all the principal parts, each spelled exactly. For nouns, give the gender too. Macrons are optional. If a word has more than one meaning, any one of them counts.</p>
 <div class="label">Direction</div>
 <div class="modes" role="group" aria-label="Quiz direction" id="dirs">
   <button type="button" data-mode="le" aria-pressed="true">Latin → English</button>
@@ -57,6 +57,10 @@
   <div class="prompt" id="prompt"></div>
   <p class="ask" id="ask"></p>
   <input id="answer" autocomplete="off" spellcheck="false" autocapitalize="off" aria-label="Your answer">
+  <div id="genderRow" hidden>
+    <p class="ask" style="margin:14px 0 6px"><b>And its gender?</b> Type m, f, n, or m/f (masculine or feminine).</p>
+    <input id="gender" autocomplete="off" spellcheck="false" autocapitalize="off" aria-label="Gender" style="max-width:200px">
+  </div>
   <div class="feedback" id="feedback" aria-live="polite"></div>
   <div class="btns">
     <button class="primary" id="go">Check</button>
@@ -114,16 +118,16 @@ const WORDS=[
  {g:'Conjunctions',kind:'Conjunction',la:'dum',head:'dum',en:['while']},
  {g:'Conjunctions',kind:'Particle',la:'autem',head:'autem',en:['however','but']},
  // Nouns
- {g:'Nouns',kind:'Noun',la:'turba, turbae, f.',head:'turba',en:['crowd']},
- {g:'Nouns',kind:'Noun',la:'mora, morae, f.',head:'mora',en:['delay']},
- {g:'Nouns',kind:'Noun',la:'locus, locī, m.',head:'locus',en:['place']},
- {g:'Nouns',kind:'Noun',la:'coniūnx, coniugis, m./f.',head:'coniūnx',en:['wife','husband','spouse']},
- {g:'Nouns',kind:'Noun',la:'homō, hominis, m./f.',head:'homō',en:['man','person','human']},
- {g:'Nouns',kind:'Noun (plural)',la:'hostēs, hostium, m. pl.',head:'hostēs',en:['enemy','enemies','the enemy']},
- {g:'Nouns',kind:'Noun (plural)',la:'arma, armōrum, n. pl.',head:'arma',en:['weapons','arms']},
- {g:'Nouns',kind:'Noun',la:'praemium, praemiī, n.',head:'praemium',en:['reward','prize']},
- {g:'Nouns',kind:'Noun',la:'mors, mortis, f.',head:'mors',en:['death']},
- {g:'Nouns',kind:'Noun',la:'virtūs, virtūtis, f.',head:'virtūs',en:['courage','virtue']},
+ {g:'Nouns',kind:'Noun',la:'turba, turbae',gen:'f',head:'turba',en:['crowd']},
+ {g:'Nouns',kind:'Noun',la:'mora, morae',gen:'f',head:'mora',en:['delay']},
+ {g:'Nouns',kind:'Noun',la:'locus, locī',gen:'m',head:'locus',en:['place']},
+ {g:'Nouns',kind:'Noun',la:'coniūnx, coniugis',gen:'mf',head:'coniūnx',en:['wife','husband','spouse']},
+ {g:'Nouns',kind:'Noun',la:'homō, hominis',gen:'mf',head:'homō',en:['man','person','human']},
+ {g:'Nouns',kind:'Noun (plural)',la:'hostēs, hostium',gen:'m',head:'hostēs',en:['enemy','enemies','the enemy']},
+ {g:'Nouns',kind:'Noun (plural)',la:'arma, armōrum',gen:'n',head:'arma',en:['weapons','arms']},
+ {g:'Nouns',kind:'Noun',la:'praemium, praemiī',gen:'n',head:'praemium',en:['reward','prize']},
+ {g:'Nouns',kind:'Noun',la:'mors, mortis',gen:'f',head:'mors',en:['death']},
+ {g:'Nouns',kind:'Noun',la:'virtūs, virtūtis',gen:'f',head:'virtūs',en:['courage','virtue']},
  // Prepositions
  {g:'Prepositions',kind:'Preposition + accusative',la:'post + acc.',head:'post',en:['after','behind']},
  {g:'Prepositions',kind:'Preposition + ablative',la:'prō + abl.',head:'prō',en:['on behalf of','in front of','for']},
@@ -168,8 +172,12 @@ function next(){
   const le=cur.dir==='le';
   $('kind').textContent=cur.w.kind;
   $('prompt').textContent=le?cur.w.la:cur.w.en.join(', ');
-  $('ask').textContent=le?'What does it mean in English?':'Give the Latin (the first form is enough).';
+  const parts=cur.w.la.split(', ');
+  $('ask').textContent=le?'What does it mean in English?'
+    :isVerb(cur.w)?`Give all ${parts.length} principal parts, separated by commas. Every part must be spelled exactly right.`
+    :'Give the Latin (the first form is enough).';
   $('macrons').hidden=le;
+  const gRow=$('genderRow'),gi=$('gender');gRow.hidden=!isNoun(cur.w);gi.value='';gi.className='';gi.readOnly=false;
   const a=$('answer');a.value='';a.className='';a.readOnly=false;a.focus();
   $('feedback').innerHTML='';$('go').textContent='Check';$('override').hidden=true;$('reveal').hidden=false;
   progress();
@@ -184,37 +192,71 @@ function enMatch(w,ans){
   if(w.en.some(m=>enNorm(m)===g))return true;
   return ans.split(/[,;\/]| or /).some(p=>enNorm(p)&&w.en.some(m=>enNorm(m)===enNorm(p)));
 }
+const isVerb=w=>w.g==='Verbs',isNoun=w=>!!w.gen;
+const GEN={m:'masculine',f:'feminine',n:'neuter',mf:'masculine or feminine'};
+const GENSHORT={m:'m.',f:'f.',n:'n.',mf:'m./f.'};
+function genNorm(s){
+  const t=plain(s).replace(/[^a-z\/ ]/g,'').replace(/\s+/g,' ').trim();
+  if(/^(m|masc|masculine)$/.test(t))return 'm';
+  if(/^(f|fem|feminine)$/.test(t))return 'f';
+  if(/^(n|neut|neuter)$/.test(t))return 'n';
+  if(/^(m ?\/ ?f|f ?\/ ?m|mf|fm|m or f|f or m|masc or fem|masculine or feminine|masculine\/feminine|c|common)$/.test(t))return 'mf';
+  return '';
+}
+// Verbs, English → Latin: every principal part, spelled exactly (macrons optional). Returns the wrong parts.
+function verbErrors(ans){
+  const want=cur.w.la.split(', ');
+  const got=ans.split(/[,;]|\s+/).map(s=>s.trim()).filter(Boolean);
+  const errs=[];
+  want.forEach((p,i)=>{const g=got[i]||'';if(plain(g)!==plain(p))errs.push(g?`“${g}” should be <b>${p}</b>`:`missing <b>${p}</b>`);});
+  if(got.length>want.length)errs.push(`too many parts (there are ${want.length})`);
+  return errs;
+}
 function isRight(ans){
   if(!ans.trim())return false;
   if(cur.dir==='le')return enMatch(cur.w,ans);
+  if(isVerb(cur.w))return verbErrors(ans).length===0;
   // English → Latin: also accept another highlighted word with the same meaning (e.g. tamen / autem for "however")
   const g=laNorm(ans);
   return WORDS.some(w=>laNorm(w.head)===g&&(w===cur.w||w.en.some(m=>cur.w.en.some(c=>enNorm(c)===enNorm(m)))));
 }
-function full(){return `<div class="full"><b>${cur.w.la}</b> = ${cur.w.en.join(', ')}</div>`;}
+const entry=w=>w.gen?`${w.la}, ${GENSHORT[w.gen]}`:w.la;
+function full(){return `<div class="full"><b>${entry(cur.w)}</b> = ${cur.w.en.join(', ')}${cur.w.gen?` <span style="color:var(--muted)">(${GEN[cur.w.gen]})</span>`:''}</div>`;}
 function check(gaveUp){
-  const a=$('answer');const ok=!gaveUp&&isRight(a.value);
-  a.readOnly=true;a.className=ok?'ok':'bad';
+  const a=$('answer'),gi=$('gender');
+  const meaningOk=!gaveUp&&isRight(a.value);
+  const genderOk=!isNoun(cur.w)||(!gaveUp&&genNorm(gi.value)===cur.w.gen);
+  const ok=meaningOk&&genderOk;
+  a.readOnly=true;a.className=meaningOk?'ok':'bad';
+  if(isNoun(cur.w)){gi.readOnly=true;gi.className=genderOk?'ok':'bad';}
+  queue.shift();
   if(ok){
-    queue.shift();if(cur.tries===0)firstTry++;
+    if(cur.tries===0)firstTry++;
     $('feedback').innerHTML=`<span style="color:var(--ok)">✓ Right.</span> ${full()}`;
   }else{
-    cur.tries++;missed.add(cur.w);queue.shift();
-    $('feedback').innerHTML=`<span style="color:var(--bad)">${gaveUp?'The answer is':'✗ Not quite. The answer is'}</span> ${full()}`;
+    cur.tries++;missed.add(cur.w);
+    const notes=[];
+    if(!gaveUp){
+      if(!meaningOk&&cur.dir==='el'&&isVerb(cur.w)&&a.value.trim())notes.push(...verbErrors(a.value));
+      else if(!meaningOk)notes.push(cur.dir==='le'?'Meaning wrong.':'Latin wrong.');
+      if(meaningOk&&!genderOk)notes.push(gi.value.trim()?'Meaning right, but the gender is wrong.':'Meaning right, but you didn’t give the gender.');
+      else if(!genderOk)notes.push('Gender wrong too.');
+    }
+    $('feedback').innerHTML=`<span style="color:var(--bad)">${gaveUp?'The answer is':'✗ '+notes.join(' · ')+'<br>The answer is'}</span> ${full()}`;
     $('override').hidden=gaveUp||!a.value.trim();
   }
   state='shown';$('go').textContent='Next →';$('reveal').hidden=true;progress();$('go').focus();
 }
 function override(){ // undo the miss and count it right
   cur.tries=0;firstTry++;missed.delete(cur.w);
-  $('answer').className='ok';$('override').hidden=true;
+  $('answer').className='ok';if(isNoun(cur.w))$('gender').className='ok';$('override').hidden=true;
   $('feedback').innerHTML=`<span style="color:var(--ok)">✓ Counted as right.</span> ${full()}`;progress();$('go').focus();
 }
 function finish(){
   $('quiz').hidden=true;$('done').hidden=false;$('bar').style.width='100%';$('left').textContent='Done';
   $('final').textContent=`${firstTry} / ${total}`;
   $('finalNote').textContent=missed.size?`right. You got ${missed.size} wrong:`:'right. Perfect!';
-  $('missedList').innerHTML=[...missed].map(w=>`<li><b>${w.la}</b> = ${w.en.join(', ')}</li>`).join('');
+  $('missedList').innerHTML=[...missed].map(w=>`<li><b>${entry(w)}</b> =${w.en.join(', ')}</li>`).join('');
   $('againMissed').hidden=!missed.size;
   $('againMissed').className=missed.size?'primary':'';$('again').className=missed.size?'':'primary';
   (missed.size?$('againMissed'):$('again')).focus();
@@ -223,7 +265,11 @@ $('groups').innerHTML=GROUPS.map(g=>`<button type="button" data-group="${g}" ari
 $('go').onclick=()=>state==='ask'?check(false):next();
 $('reveal').onclick=()=>check(true);
 $('override').onclick=override;
-$('answer').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('go').click();}});
+$('answer').addEventListener('keydown',e=>{if(e.key!=='Enter')return;e.preventDefault();
+  // a noun: Enter in the first box moves on to the gender box until that's filled in
+  if(state==='ask'&&isNoun(cur.w)&&!$('gender').value.trim()){$('gender').focus();return;}
+  $('go').click();});
+$('gender').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('go').click();}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&state==='shown'&&document.activeElement!==$('go')&&document.activeElement!==$('override')){e.preventDefault();next();}});
 $('again').onclick=()=>start(pool());
 $('reset').onclick=()=>start(pool());
