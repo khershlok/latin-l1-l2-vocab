@@ -36,6 +36,12 @@
   .done{text-align:center}
   .done .big{font-size:42px;font-weight:700;color:var(--accent)}
   .missed{text-align:left;margin:14px 0 0;padding-left:20px}
+  .wordlist{margin:24px 0 0;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:14px 22px}
+  .wordlist summary{font-family:"Inter",system-ui,sans-serif;font-weight:600;font-size:15px;cursor:pointer;color:var(--accent)}
+  .wordlist h3{font-family:"Inter",system-ui,sans-serif;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin:18px 0 6px}
+  .wordlist table{width:100%;border-collapse:collapse;font-size:16px}
+  .wordlist td{padding:5px 8px 5px 0;border-bottom:1px solid #eee9df;vertical-align:top}
+  .wordlist td:first-child{font-weight:700;width:58%}
   [hidden]{display:none!important}
 </style>
 </head><body><div class="wrap">
@@ -81,6 +87,11 @@
     <button class="primary" id="again">Start again with all the words</button>
   </div>
 </div>
+
+<details class="wordlist" id="wordlist">
+  <summary id="wordlistTitle"></summary>
+  <div id="wordlistBody"></div>
+</details>
 </div>
 
 <script>
@@ -277,7 +288,15 @@ $('againMissed').onclick=()=>start([...missed]);
 document.querySelectorAll('#dirs button').forEach(b=>b.onclick=()=>{
   mode=b.dataset.mode;document.querySelectorAll('#dirs button').forEach(x=>x.setAttribute('aria-pressed',x===b));start(pool());});
 document.querySelectorAll('#groups button').forEach(b=>b.onclick=()=>{
-  group=b.dataset.group;document.querySelectorAll('#groups button').forEach(x=>x.setAttribute('aria-pressed',x===b));start(pool());});
+  group=b.dataset.group;document.querySelectorAll('#groups button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderList();start(pool());});
+// The word list at the bottom: the words in the chosen category, or every category when "All" is picked
+function renderList(){
+  const groups=group==='All'?GROUPS.slice(1):[group];
+  $('wordlistTitle').textContent=group==='All'?`Show all ${WORDS.length} words, by category`:`Show the ${WORDS.filter(w=>w.g===group).length} ${group.toLowerCase()}`;
+  $('wordlistBody').innerHTML=groups.map(g=>`<h3>${g}</h3><table>${WORDS.filter(w=>w.g===g).map(w=>
+    `<tr><td>${entry(w)}</td><td>${w.en.join(', ')}</td></tr>`).join('')}</table>`).join('');
+}
+renderList();
 document.querySelectorAll('#macrons button').forEach(btn=>btn.onclick=()=>{
   const el=$('answer');if(el.readOnly)return;const p=el.selectionStart??el.value.length;
   el.value=el.value.slice(0,p)+btn.textContent+el.value.slice(el.selectionEnd??p);el.focus();el.setSelectionRange(p+1,p+1);});
