@@ -239,7 +239,7 @@ function check(gaveUp){
     if(!gaveUp){
       if(!meaningOk&&cur.dir==='el'&&isVerb(cur.w)&&a.value.trim())notes.push(...verbErrors(a.value));
       else if(!meaningOk)notes.push(cur.dir==='le'?'Meaning wrong.':'Latin wrong.');
-      if(meaningOk&&!genderOk)notes.push(gi.value.trim()?'Meaning right, but the gender is wrong.':'Meaning right, but you didn’t give the gender.');
+      if(meaningOk&&!genderOk){const r=cur.dir==='le'?'Meaning':'Latin';notes.push(gi.value.trim()?r+' right, but the gender is wrong.':r+' right, but you didn’t give the gender.');}
       else if(!genderOk)notes.push('Gender wrong too.');
     }
     $('feedback').innerHTML=`<span style="color:var(--bad)">${gaveUp?'The answer is':'✗ '+notes.join(' · ')+'<br>The answer is'}</span> ${full()}`;
